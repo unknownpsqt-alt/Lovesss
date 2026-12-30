@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Открыть</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #24092e 0%, #0d0413 58%, #07030a 100%);
+      color: #fff5fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(56, 14, 70, 0.82) 0%, rgba(7, 3, 10, 0.96) 78%);
+      transition: opacity 0.45s ease;
+    }
+
+    #open-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 48px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-decoration: none;
+      background: linear-gradient(135deg, #ff4f9e 0%, #c837ab 100%);
+      border: 1px solid rgba(255, 194, 224, 0.65);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 32px rgba(255, 79, 158, 0.58), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Интерактивная подсказка и шкала раскрытия ромашки между сердцем и ромашкой */
+    #transition-prompt {
+      position: fixed;
+      left: 50%;
+      bottom: 36px;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(88vw, 340px);
+      padding: 14px 18px;
+      text-align: center;
+      background: rgba(24, 10, 34, 0.82);
+      border: 1px solid rgba(255, 166, 209, 0.45);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+
+    #transition-prompt.visible {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #transition-label {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #ffe4f1;
+      letter-spacing: 0.01em;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #bloom-meter-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff5ca8, #ffb3d9);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    /* Надпись сверху над ромашкой и милые сообщения после нажатия лепестков */
+    #petals-top-caption {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 42;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(92vw, 420px);
+      padding: 12px 18px;
+      text-align: center;
+      background: rgba(24, 10, 34, 0.8);
+      border: 1px solid rgba(255, 166, 209, 0.45);
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+
+    #petals-top-caption.visible {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #petals-top-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffe6f2;
+      letter-spacing: 0.01em;
+    }
+
+    #petals-sweet-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #ffd0e7;
+    }
+
+    #petals-countdown-note {
+      font-size: 12px;
+      color: #ffaad4;
+    }
+
+    #letter-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(5, 2, 9, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #letter-overlay.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    .letter-card {
+      width: min(92vw, 440px);
+      padding: 28px 24px;
+      background: linear-gradient(160deg, rgba(38, 15, 48, 0.96), rgba(16, 7, 23, 0.98));
+      border: 1px solid rgba(255, 166, 209, 0.45);
+      border-radius: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 42px rgba(255, 92, 168, 0.28);
+      line-height: 1.65;
+      font-size: 15.5px;
+      color: #fff5fa;
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #letter-overlay.visible .letter-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-card h3 {
+      font-size: 20px;
+      margin-bottom: 12px;
+      color: #ff9ecb;
+    }
+
+    .letter-card p + p {
+      margin-top: 10px;
+    }
+
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="intro-screen">
+    <a id="open-btn" href="#open" onclick="startSequence(event)">Открыть</a>
+  </div>
+
+  <div id="transition-prompt" aria-live="polite">
+    <div id="transition-label">Нажми или проведи, чтобы распустить ромашку</div>
+    <div class="meter-track">
+      <div id="bloom-meter-fill"></div>
+    </div>
+  </div>
+
+  <div id="petals-top-caption" aria-live="polite">
+    <div id="petals-top-label">нажми на лепестки</div>
+    <div id="petals-sweet-text">Каждый лепесток хранит тёплые слова для тебя 🌼</div>
+    <div id="petals-countdown-note"></div>
+  </div>
+
+  
+  <div id="letter-overlay" aria-live="polite">
+    <div class="letter-card">
+      <h3>С любовью ❤️</h3>
+      <p>Пусть этот небольшой светящийся подарок напомнит тебе, как сильно ты мне дорога.</p>
+      <p>На любом языке мира смысл один — я рядом, ценю тебя и очень тебя люблю.</p>
+      <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+        <button id="next-page-btn" type="button" onclick="openTypingLanguagesPage()"
+          style="padding: 12px 28px; font-size: 15.5px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #ff4f9e 0%, #c837ab 100%); border: 1px solid rgba(255, 194, 224, 0.65); border-radius: 999px; cursor: pointer; box-shadow: 0 0 24px rgba(255, 79, 158, 0.5);">
+          Дальше →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="typing-languages-page" aria-live="polite" style="display: none; position: fixed; inset: 0; z-index: 80; overflow-y: auto; padding: 36px 20px 84px; background: radial-gradient(circle at 50% 25%, #2b0b38 0%, #0d0413 62%, #07030a 100%);">
+    <div style="max-width: 680px; margin: 0 auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+        <h2 style="font-size: 22px; color: #ff9ecb;">На всех языках мира ❤️</h2>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button id="skip-typing-btn" type="button" onclick="skipTypingLanguagesAnimation()"
+            style="padding: 8px 16px; font-size: 14px; font-weight: 600; color: #ffe6f2; background: rgba(255, 79, 158, 0.24); border: 1px solid rgba(255, 166, 209, 0.55); border-radius: 999px; cursor: pointer;">
+            Пропустить анимацию
+          </button>
+          <button type="button" onclick="backToLetterFromTyping()"
+            style="padding: 8px 16px; font-size: 14px; color: #ffe6f2; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 166, 209, 0.4); border-radius: 999px; cursor: pointer;">
+            ← Назад к открытке
+          </button>
+        </div>
+      </div>
+      <div id="typing-lines-container" style="display: flex; flex-direction: column; gap: 10px; font-size: 18px; line-height: 1.5; font-weight: 600; color: #fff5fa;"></div>
+      <div id="after-languages-next-wrap" style="display: none; margin-top: 24px; justify-content: flex-end;">
+        <button id="after-languages-next-btn" type="button" onclick="openWishesPage()"
+          style="padding: 12px 28px; font-size: 15.5px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #ff4f9e 0%, #c837ab 100%); border: 1px solid rgba(255, 194, 224, 0.65); border-radius: 999px; cursor: pointer; box-shadow: 0 0 24px rgba(255, 79, 158, 0.5);">
+          Дальше →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="wishes-page" aria-live="polite" style="display: none; position: fixed; inset: 0; z-index: 85; overflow-y: auto; padding: 36px 20px 84px; background: radial-gradient(circle at 50% 25%, #2b0b38 0%, #0d0413 62%, #07030a 100%);">
+    <div style="max-width: 680px; margin: 0 auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+        <h2 style="font-size: 22px; color: #ff9ecb;">Всё, что словами не измерить ❤️</h2>
+        <button type="button" onclick="backToLanguagesFromWishes()"
+          style="padding: 8px 16px; font-size: 14px; color: #ffe6f2; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 166, 209, 0.4); border-radius: 999px; cursor: pointer;">
+          ← Назад
+        </button>
+      </div>
+      <div id="wishes-lines-container" style="display: flex; flex-direction: column; gap: 12px; font-size: 18px; line-height: 1.55; font-weight: 600; color: #fff5fa;"></div>
+    </div>
+  </div>
+
+  <script>
+    var PHRASES = [
+      'Я тебя люблю',
+      'I love you',
+      'Te amo',
+      'Je t’aime',
+      'Ti amo',
+      'Ich liebe dich',
+      '愛してる',
+      '사랑해',
+      'Eu te amo',
+      'Seni seviyorum',
+      'Σ’ αγαπώ',
+      'Kocham cię',
+      'Miluji tě',
+      'Я цябе кахаю',
+      'Ми йохка'
+    ];
+
+    var SWEET_PETAL_MESSAGES = [
+      'Ты наполняешь мир светом и теплом даже в самый обычный день ✨',
+      'У тебя удивительно доброе сердце и прекрасная улыбка 🌼',
+      'Рядом с тобой всегда становится легче и спокойнее 💕',
+      'Ты — настоящее маленькое чудо, которое хочется беречь 🌸',
+      'Пусть каждый твой день будет добрым, уютным и счастливым 💖',
+      'Спасибо за твоё тепло, нежность и просто за то, что ты есть ✨',
+      'Твоя улыбка способна согреть даже самый пасмурный день ☀️',
+      'С тобой каждый миг ощущается по-особенному бережным и родным 🌷'
+    ];
+
+    var PETAL_COUNT = 8;
+
+    var canvas = document.getElementById('scene');
+    var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    var introScreen = document.getElementById('intro-screen');
+    var transitionPrompt = document.getElementById('transition-prompt');
+    var bloomMeterFill = document.getElementById('bloom-meter-fill');
+    var petalsTopCaption = document.getElementById('petals-top-caption');
+    var petalsSweetText = document.getElementById('petals-sweet-text');
+    var petalsCountdownNote = document.getElementById('petals-countdown-note');
+    var letterOverlay = document.getElementById('letter-overlay');
+
+    var width = window.innerWidth || 360;
+    var height = window.innerHeight || 640;
+    var dpr = 1;
+
+    // 'idle' -> 'heart' -> 'bridge' -> 'chamomile' -> 'letter'
+    var phase = 'idle';
+    var phaseTimer = 0;
+    var timeTick = 0;
+    var rotY = 0;
+    var rotX = -0.14;
+
+    var bloomCharge = 0;
+    var isDragging = false;
+    var lastX = 0;
+    var lastY = 0;
+
+    var heartPoints = [];
+    var chamomilePoints = [];
+    var renderedPetalHits = [];
+    var clickedPetalsMask = [];
+    var sweetIndex = 0;
+
+    var allPetalsClicked = false;
+    var postAllPetalsTimer = 0; // отсчёт 5 секунд после нажатия всех лепестков
+    var letterShown = false;
+
+    var stars = [];
+    var petals = [];
+    var fireflies = [];
+
+    function resetPetalState() {
+      clickedPetalsMask = [];
+      for (var i = 0; i < PETAL_COUNT; i++) {
+        clickedPetalsMask.push(false);
+      }
+      sweetIndex = 0;
+      allPetalsClicked = false;
+      postAllPetalsTimer = 0;
+      if (petalsSweetText) {
+        petalsSweetText.textContent = 'Каждый лепесток хранит тёплые слова для тебя 🌼';
+      }
+      if (petalsCountdownNote) {
+        petalsCountdownNote.textContent = '';
+      }
+    }
+
+    function buildHeartPoints(heartScaleBase) {
+      var list = [];
+      var layers = [-0.72, -0.36, 0, 0.36, 0.72];
+      var perLayer = 20;
+      var total = layers.length * perLayer + 24;
+      var idx = 0;
+
+      for (var l = 0; l < layers.length; l++) {
+        var zFactor = layers[l];
+        var zAbs = Math.abs(zFactor);
+        var layerScale = heartScaleBase * (1 - zAbs * 0.26);
+
+        for (var i = 0; i < perLayer; i++) {
+          var t = (i / perLayer) * Math.PI * 2;
+          var hx = 16 * Math.pow(Math.sin(t), 3);
+          var hy = -(
+            13 * Math.cos(t) -
+            5 * Math.cos(2 * t) -
+            2 * Math.cos(3 * t) -
+            Math.cos(4 * t)
+          );
+          var depthCurve = Math.sqrt(Math.max(0.18, 1 - zAbs * zAbs * 0.72));
+
+          list.push({
+            x: (hx / 16) * layerScale,
+            y: (hy / 16) * layerScale + heartScaleBase * 0.06,
+            z: zFactor * layerScale * 0.85 * depthCurve,
+            kind: 'phrase',
+            phrase: PHRASES[idx % PHRASES.length],
+            order: idx / total,
+            hueShift: (idx * 6) % 34,
+            pulsePhase: i * 0.35 + l * 0.7,
+            petalIdx: -1
+          });
+          idx++;
+        }
+      }
+
+      for (var sp = 0; sp < 24; sp++) {
+        var st = (sp / 24) * Math.PI * 2;
+        var sx = 16 * Math.pow(Math.sin(st), 3);
+        var sy = -(
+          13 * Math.cos(st) -
+          5 * Math.cos(2 * st) -
+          2 * Math.cos(3 * st) -
+          Math.cos(4 * st)
+        );
+        var sz = Math.sin(st * 2 + sp) * heartScaleBase * 0.38;
+        list.push({
+          x: (sx / 16) * heartScaleBase * 1.06,
+          y: (sy / 16) * heartScaleBase * 1.06 + heartScaleBase * 0.06,
+          z: sz,
+          kind: 'spark',
+          phrase: '✦',
+          order: 0.1 + (sp / 24) * 0.85,
+          hueShift: 24,
+          pulsePhase: sp * 0.5,
+          petalIdx: -1
+        });
+      }
+
+      return list;
+    }
+
+    // Ромашка из надписей: 8 лепестков, сердцевина, увеличенный стебель и листья
+    function buildChamomilePoints(scaleBase) {
+      var list = [];
+      var pointsPerPetal = 6;
+      var coreCount = 14;
+      var stemCount = 12;
+      var leafCount = 8;
+      var total = PETAL_COUNT * pointsPerPetal + coreCount + stemCount + leafCount;
+      var pIdx = 0;
+      var headY = -scaleBase * 0.52;
+
+      for (var p = 0; p < PETAL_COUNT; p++) {
+        var angle = (p / PETAL_COUNT) * Math.PI * 2 - Math.PI * 0.5;
+        var cosA = Math.cos(angle);
+        var sinA = Math.sin(angle);
+        var perpX = -sinA;
+        var perpY = cosA;
+
+        for (var k = 0; k < pointsPerPetal; k++) {
+          var t = (k + 1) / pointsPerPetal;
+          var radialDist = scaleBase * (0.25 + t * 0.74);
+          var petalWidth = Math.sin(t * Math.PI) * scaleBase * 0.135;
+          var sideOffset = 0;
+
+          if (k === 1) sideOffset = -petalWidth * 0.52;
+          else if (k === 2) sideOffset = petalWidth * 0.52;
+          else if (k === 3) sideOffset = -petalWidth * 0.36;
+          else if (k === 4) sideOffset = petalWidth * 0.36;
+
+          var px = cosA * radialDist + perpX * sideOffset;
+          var py = headY + sinA * radialDist + perpY * sideOffset;
+          var pz = Math.sin(t * Math.PI) * scaleBase * 0.08;
+
+          list.push({
+            x: px,
+            y: py,
+            z: pz,
+            kind: 'petal',
+            petalIdx: p,
+            phrase: PHRASES[pIdx % PHRASES.length],
+            order: pIdx / total,
+            hueShift: (p * 4 + k * 3) % 34,
+            pulsePhase: k * 0.45 + p * 0.6
+          });
+          pIdx++;
+        }
+      }
+
+      // Жёлтая сердцевина ромашки (в центре + кольцо)
+      for (var c = 0; c < coreCount; c++) {
+        var ca = (c / coreCount) * Math.PI * 2;
+        var cr = c === 0 ? 0 : (c <= 5 ? scaleBase * 0.075 : scaleBase * 0.15);
+        list.push({
+          x: Math.cos(ca) * cr,
+          y: headY + Math.sin(ca) * cr,
+          z: scaleBase * 0.14,
+          kind: 'core',
+          petalIdx: -1,
+          phrase: c % 2 === 0 ? '✦' : '🌼',
+          order: pIdx / total,
+          hueShift: 22,
+          pulsePhase: c * 0.5
+        });
+        pIdx++;
+      }
+
+      // Увеличенный стебель ромашки
+      for (var s = 0; s < stemCount; s++) {
+        var sT = s / (stemCount - 1);
+        list.push({
+          x: Math.sin(sT * Math.PI) * scaleBase * 0.035,
+          y: headY + scaleBase * (0.22 + sT * 1.62),
+          z: 0,
+          kind: 'stem',
+          petalIdx: -1,
+          phrase: s === 5 ? '🌿' : PHRASES[s % PHRASES.length],
+          order: pIdx / total,
+          hueShift: 10,
+          pulsePhase: s * 0.4
+        });
+        pIdx++;
+      }
+
+      // Листики вдоль увеличенного стебля
+      for (var lf = 0; lf < leafCount; lf++) {
+        var side = lf < leafCount / 2 ? -1 : 1;
+        var step = (lf % (leafCount / 2)) + 1;
+        list.push({
+          x: side * scaleBase * (0.07 + step * 0.095),
+          y: headY + scaleBase * (0.72 + step * 0.14),
+          z: 0,
+          kind: 'leaf',
+          petalIdx: -1,
+          phrase: step === 3 ? '🍃' : '✦',
+          order: pIdx / total,
+          hueShift: 18,
+          pulsePhase: lf * 0.7
+        });
+        pIdx++;
+      }
+
+      return list;
+    }
+
+    // Отрисовка обычного цветка (ромашки) с большим стеблем и кликабельными лепестками
+    function drawRealChamomileFlower(morphProgress, globalAlpha, collectHitboxes) {
+      if (!ctx || globalAlpha <= 0.01) return;
+      if (collectHitboxes) {
+        renderedPetalHits = [];
+      }
+
+      var minDim = Math.min(width, height);
+      var scaleBase = minDim * 0.325;
+      var cx = width * 0.5;
+      var headY = height * 0.46 - scaleBase * 0.52;
+      var stemLen = scaleBase * 1.66 * (0.35 + 0.65 * morphProgress);
+      var stemBottomY = headY + scaleBase * 0.18 + stemLen;
+
+      ctx.save();
+      ctx.globalAlpha = globalAlpha;
+
+      // Большой стебель ромашки
+      var stemGrad = ctx.createLinearGradient(cx, headY + scaleBase * 0.16, cx, stemBottomY);
+      stemGrad.addColorStop(0, '#5ce67a');
+      stemGrad.addColorStop(0.55, '#38b85a');
+      stemGrad.addColorStop(1, '#23823d');
+
+      ctx.strokeStyle = stemGrad;
+      ctx.lineWidth = Math.max(9, Math.round(scaleBase * 0.062));
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(72, 220, 110, 0.45)';
+      ctx.shadowBlur = 12;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + scaleBase * 0.16);
+      ctx.quadraticCurveTo(
+        cx + scaleBase * 0.045 * Math.sin(timeTick * 0.03),
+        headY + scaleBase * 0.16 + stemLen * 0.5,
+        cx,
+        stemBottomY
+      );
+      ctx.stroke();
+
+      // Два крупных зелёных листика на стебле
+      var leafY = headY + scaleBase * 0.16 + stemLen * 0.44;
+      var leafScale = Math.min(1, morphProgress * 1.2);
+      ctx.shadowBlur = 8;
+
+      for (var dir = -1; dir <= 1; dir += 2) {
+        ctx.save();
+        ctx.translate(cx, leafY + (dir > 0 ? scaleBase * 0.11 : 0));
+        ctx.scale(leafScale, leafScale);
+        ctx.rotate(dir * 0.55 + Math.sin(timeTick * 0.035 + dir) * 0.04);
+
+        var leafGrad = ctx.createLinearGradient(0, 0, dir * scaleBase * 0.48, scaleBase * 0.18);
+        leafGrad.addColorStop(0, '#47c967');
+        leafGrad.addColorStop(1, '#278f43');
+
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(dir * scaleBase * 0.26, -scaleBase * 0.15, dir * scaleBase * 0.52, scaleBase * 0.04);
+        ctx.quadraticCurveTo(dir * scaleBase * 0.28, scaleBase * 0.22, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8 лепестков ромашки
+      var petalLen = scaleBase * 0.72 * (0.4 + 0.6 * morphProgress);
+      var petalHalfW = scaleBase * 0.145 * (0.4 + 0.6 * morphProgress);
+      var coreRadius = scaleBase * 0.20 * (0.4 + 0.6 * morphProgress);
+
+      for (var p = 0; p < PETAL_COUNT; p++) {
+        var angle = (p / PETAL_COUNT) * Math.PI * 2 - Math.PI * 0.5 + Math.sin(timeTick * 0.025 + p) * 0.025;
+        var isClicked = !!clickedPetalsMask[p];
+        var tapScale = isClicked ? 1.07 + 0.03 * Math.sin(timeTick * 0.12 + p) : 1;
+
+        ctx.save();
+        ctx.translate(cx, headY);
+        ctx.rotate(angle);
+        ctx.scale(tapScale, tapScale);
+
+        var pGrad = ctx.createLinearGradient(coreRadius * 0.7, 0, coreRadius + petalLen, 0);
+        if (isClicked) {
+          pGrad.addColorStop(0, '#ffe8f4');
+          pGrad.addColorStop(0.65, '#ffd1ea');
+          pGrad.addColorStop(1, '#ffb3de');
+          ctx.shadowColor = 'rgba(255, 165, 218, 0.85)';
+          ctx.shadowBlur = 16;
+        } else {
+          pGrad.addColorStop(0, '#fff7fb');
+          pGrad.addColorStop(0.7, '#fff2f8');
+          pGrad.addColorStop(1, '#f5e6f0');
+          ctx.shadowColor = 'rgba(255, 220, 240, 0.55)';
+          ctx.shadowBlur = 10;
+        }
+
+        ctx.fillStyle = pGrad;
+        ctx.strokeStyle = isClicked ? 'rgba(255, 110, 185, 0.9)' : 'rgba(225, 195, 215, 0.75)';
+        ctx.lineWidth = 1.5;
+
+        ctx.beginPath();
+        ctx.moveTo(coreRadius * 0.78, 0);
+        ctx.bezierCurveTo(
+          coreRadius + petalLen * 0.28,
+          -petalHalfW * 1.15,
+          coreRadius + petalLen * 0.86,
+          -petalHalfW * 0.95,
+          coreRadius + petalLen,
+          0
+        );
+        ctx.bezierCurveTo(
+          coreRadius + petalLen * 0.86,
+          petalHalfW * 0.95,
+          coreRadius + petalLen * 0.28,
+          petalHalfW * 1.15,
+          coreRadius * 0.78,
+          0
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (collectHitboxes) {
+          var midDist = coreRadius + petalLen * 0.54;
+          var cosA = Math.cos(angle);
+          var sinA = Math.sin(angle);
+          renderedPetalHits.push({
+            petalIdx: p,
+            x: cx + cosA * midDist,
+            y: headY + sinA * midDist,
+            halfW: Math.max(28, petalLen * 0.52),
+            halfH: Math.max(26, petalHalfW * 1.25)
+          });
+        }
+
+        ctx.restore();
+      }
+
+      // Жёлтая сердцевина ромашки
+      ctx.save();
+      ctx.translate(cx, headY);
+      var coreGrad = ctx.createRadialGradient(-coreRadius * 0.25, -coreRadius * 0.25, coreRadius * 0.1, 0, 0, coreRadius);
+      coreGrad.addColorStop(0, '#ffe45e');
+      coreGrad.addColorStop(0.65, '#ffbe1a');
+      coreGrad.addColorStop(1, '#e08e00');
+      ctx.fillStyle = coreGrad;
+      ctx.shadowColor = 'rgba(255, 196, 36, 0.75)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Мелкие точки текстуры сердцевины
+      ctx.fillStyle = 'rgba(150, 82, 0, 0.35)';
+      for (var d = 0; d < 10; d++) {
+        var da = (d / 10) * Math.PI * 2;
+        var dr = coreRadius * 0.52;
+        ctx.beginPath();
+        ctx.arc(Math.cos(da) * dr, Math.sin(da) * dr, Math.max(1.5, coreRadius * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function rebuildShapes() {
+      var minDim = Math.min(width, height);
+      var heartScaleBase = minDim * 0.31;
+      var flowerScaleBase = minDim * 0.335;
+      heartPoints = buildHeartPoints(heartScaleBase);
+      chamomilePoints = buildChamomilePoints(flowerScaleBase);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth || 360;
+      height = window.innerHeight || 640;
+      if (canvas) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      rebuildShapes();
+    }
+
+    function initAmbient() {
+      stars.length = 0;
+      var starCount = Math.min(90, Math.floor((width * height) / 11000));
+      for (var i = 0; i < starCount; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 0.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 0.012 + Math.random() * 0.02
+        });
+      }
+
+      petals.length = 0;
+      var petalCount = Math.min(18, Math.floor(width / 60));
+      for (var j = 0; j < petalCount; j++) {
+        petals.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: 4.5 + Math.random() * 5,
+          vy: 0.35 + Math.random() * 0.5,
+          vx: -0.2 + Math.random() * 0.4,
+          swayPhase: Math.random() * Math.PI * 2,
+          alpha: 0.18 + Math.random() * 0.28
+        });
+      }
+
+      fireflies.length = 0;
+      var fireflyCount = 16;
+      for (var f = 0; f < fireflyCount; f++) {
+        fireflies.push({
+          angle: (f / fireflyCount) * Math.PI * 2,
+          radiusX: (0.24 + (f % 3) * 0.07) * Math.min(width, height),
+          radiusY: (0.18 + (f % 4) * 0.05) * Math.min(width, height),
+          speed: 0.004 + (f % 5) * 0.0012,
+          phase: f * 0.8,
+          r: 1.4 + (f % 3) * 0.6
+        });
+      }
+    }
+
+    function drawBackground() {
+      if (!ctx) return;
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        s.phase += s.twinkleSpeed;
+        var alpha = 0.2 + 0.45 * (0.5 + 0.5 * Math.sin(s.phase));
+        ctx.fillStyle = 'rgba(255, 220, 240, ' + alpha.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (var j = 0; j < petals.length; j++) {
+        var p = petals[j];
+        p.swayPhase += 0.02;
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(p.swayPhase) * 0.35;
+        if (p.y > height + 20) {
+          p.y = -16;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -20) p.x = width + 20;
+        if (p.x > width + 20) p.x = -20;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.sin(p.swayPhase) * 0.6);
+        ctx.fillStyle = 'rgba(255, 125, 185, ' + p.alpha + ')';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (phase !== 'idle') {
+        var cx = width * 0.5;
+        var cy = height * 0.43;
+        for (var f = 0; f < fireflies.length; f++) {
+          var fl = fireflies[f];
+          fl.angle += fl.speed;
+          fl.phase += 0.035;
+          var fx = cx + Math.cos(fl.angle) * fl.radiusX;
+          var fy = cy + Math.sin(fl.angle * 1.3 + fl.phase * 0.25) * fl.radiusY;
+          var glow = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(fl.phase));
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 182, 220, ' + glow.toFixed(3) + ')';
+          ctx.shadowColor = 'rgba(255, 110, 180, 0.8)';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(fx, fy, fl.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawPointSet(points, progress, bloomFactor, globalAlpha, pulseAmp, collectHitboxes) {
+      if (!ctx || globalAlpha <= 0.01) return;
+      if (collectHitboxes) {
+        renderedPetalHits = [];
+      }
+
+      var beat = 1 + pulseAmp * Math.sin(timeTick * 0.065);
+      var cosY = Math.cos(rotY);
+      var sinY = Math.sin(rotY);
+      var cosX = Math.cos(rotX);
+      var sinX = Math.sin(rotX);
+      var fov = Math.min(width, height) * 1.35;
+
+      var projected = [];
+
+      for (var i = 0; i < points.length; i++) {
+        var pt = points[i];
+        var localT = Math.max(0, Math.min(1, (progress - pt.order * 0.45) / 0.55));
+        if (localT <= 0) continue;
+        var ease = 1 - Math.pow(1 - localT, 3);
+
+        var px = pt.x * beat * bloomFactor;
+        var py = pt.y * beat * bloomFactor;
+        var pz = pt.z * beat * bloomFactor;
+
+        var x1 = px * cosY - pz * sinY;
+        var z1 = pz * cosY + px * sinY;
+
+        var y2 = py * cosX - z1 * sinX;
+        var z2 = z1 * cosX + py * sinX;
+
+        var scale = fov / Math.max(160, fov + z2);
+        var sx = width * 0.5 + x1 * scale * (0.94 + 0.06 * ease);
+        var sy = height * 0.46 + y2 * scale * (0.94 + 0.06 * ease);
+
+        projected.push({
+          sx: sx,
+          sy: sy,
+          z2: z2,
+          scale: scale,
+          ease: ease,
+          kind: pt.kind,
+          petalIdx: pt.petalIdx,
+          phrase: pt.phrase,
+          hueShift: pt.hueShift,
+          pulsePhase: pt.pulsePhase
+        });
+      }
+
+      projected.sort(function (a, b) {
+        return b.z2 - a.z2;
+      });
+
+      for (var k = 0; k < projected.length; k++) {
+        var item = projected[k];
+        var depthNorm = Math.max(0.45, Math.min(1, (item.z2 + 240) / 480));
+        var shimmer = 0.94 + 0.06 * Math.sin(timeTick * 0.05 + item.pulsePhase);
+        var isTappedPetal = item.petalIdx >= 0 && clickedPetalsMask[item.petalIdx];
+        var sizeBoost = (phase === 'chamomile' && item.kind === 'petal') ? 1.12 : 1;
+        var fontSize = Math.max(15, Math.min(27, Math.round((item.kind === 'spark' ? 15 : 18) * item.scale * sizeBoost * (isTappedPetal ? 1.14 : 1))));
+        var alpha = Math.min(1, item.ease * (0.68 + 0.32 * depthNorm) * shimmer) * globalAlpha;
+
+        ctx.save();
+        ctx.font = '700 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        var textW = ctx.measureText(item.phrase).width;
+        if (collectHitboxes && item.petalIdx >= 0) {
+          renderedPetalHits.push({
+            petalIdx: item.petalIdx,
+            x: item.sx,
+            y: item.sy,
+            halfW: Math.max(26, textW * 0.6 + 10),
+            halfH: Math.max(20, fontSize * 0.78 + 8)
+          });
+        }
+
+        ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.24));
+        ctx.strokeStyle = 'rgba(10, 4, 16, ' + (0.88 * alpha).toFixed(3) + ')';
+
+        if (item.kind === 'stem' || item.kind === 'leaf') {
+          ctx.shadowColor = 'rgba(120, 235, 140, 0.55)';
+          ctx.shadowBlur = 6;
+          ctx.fillStyle = 'hsla(' + (128 + item.hueShift * 0.35) + ', 78%, ' + (70 + depthNorm * 16) + '%, ' + alpha.toFixed(3) + ')';
+        } else if (item.kind === 'core') {
+          ctx.shadowColor = 'rgba(255, 215, 80, 0.9)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = 'hsla(48, 100%, ' + (72 + depthNorm * 16) + '%, ' + alpha.toFixed(3) + ')';
+        } else if (item.kind === 'spark') {
+          ctx.shadowColor = 'rgba(255, 190, 225, 0.75)';
+          ctx.shadowBlur = 7;
+          ctx.fillStyle = 'hsla(340, 100%, 86%, ' + alpha.toFixed(3) + ')';
+        } else if (isTappedPetal) {
+          ctx.shadowColor = 'rgba(255, 220, 240, 0.95)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = 'hsla(332, 100%, 93%, ' + alpha.toFixed(3) + ')';
+        } else {
+          ctx.shadowColor = 'rgba(255, 105, 178, 0.65)';
+          ctx.shadowBlur = 6;
+          ctx.fillStyle = 'hsla(' + (335 + item.hueShift * 0.3) + ', 100%, ' + (80 + depthNorm * 14) + '%, ' + alpha.toFixed(3) + ')';
+        }
+
+        ctx.strokeText(item.phrase, item.sx, item.sy);
+        ctx.fillText(item.phrase, item.sx, item.sy);
+        ctx.restore();
+      }
+    }
+
+    function updateBloomUI() {
+      if (bloomMeterFill) {
+        bloomMeterFill.style.width = Math.round(bloomCharge * 100) + '%';
+      }
+    }
+
+    function enterBridgePhase() {
+      if (phase === 'bridge') return;
+      phase = 'bridge';
+      phaseTimer = 0;
+      bloomCharge = 0;
+      updateBloomUI();
+      if (transitionPrompt) {
+        transitionPrompt.classList.add('visible');
+      }
+    }
+
+    function completeBridgeToChamomile() {
+      if (phase === 'chamomile' || phase === 'letter') return;
+      bloomCharge = 1;
+      updateBloomUI();
+      if (transitionPrompt) {
+        transitionPrompt.classList.remove('visible');
+      }
+      resetPetalState();
+      if (petalsTopCaption) {
+        petalsTopCaption.classList.add('visible');
+      }
+      phase = 'chamomile';
+      phaseTimer = 0;
+    }
+
+    function addBloomEnergy(amount) {
+      if (phase !== 'bridge') return;
+      bloomCharge = Math.min(1, bloomCharge + amount);
+      updateBloomUI();
+      if (bloomCharge >= 1) {
+        completeBridgeToChamomile();
+      }
+    }
+
+    function checkAllPetalsClicked() {
+      for (var i = 0; i < clickedPetalsMask.length; i++) {
+        if (!clickedPetalsMask[i]) return false;
+      }
+      return true;
+    }
+
+    function handlePetalClick(petalIdx) {
+      if (petalIdx >= 0 && petalIdx < clickedPetalsMask.length) {
+        clickedPetalsMask[petalIdx] = true;
+      }
+
+      var msg = SWEET_PETAL_MESSAGES[sweetIndex % SWEET_PETAL_MESSAGES.length];
+      sweetIndex += 1;
+      if (petalsSweetText) {
+        petalsSweetText.textContent = msg;
+      }
+
+      if (!allPetalsClicked && checkAllPetalsClicked()) {
+        allPetalsClicked = true;
+        postAllPetalsTimer = 0;
+        if (petalsCountdownNote) {
+          petalsCountdownNote.textContent = 'Все лепестки нажаты — открытка появится через 5 сек.';
+        }
+      }
+    }
+
+    function checkCanvasPetalHit(clientX, clientY) {
+      if (phase !== 'chamomile') return false;
+      for (var i = renderedPetalHits.length - 1; i >= 0; i--) {
+        var box = renderedPetalHits[i];
+        if (
+          Math.abs(clientX - box.x) <= box.halfW &&
+          Math.abs(clientY - box.y) <= box.halfH
+        ) {
+          handlePetalClick(box.petalIdx);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function showLetter() {
+      if (letterShown || !letterOverlay) return;
+      letterShown = true;
+      if (petalsTopCaption) {
+        petalsTopCaption.classList.remove('visible');
+      }
+      letterOverlay.classList.add('visible');
+    }
+
+    function loop() {
+      if (ctx) {
+        ctx.clearRect(0, 0, width, height);
+      }
+      drawBackground();
+
+      if (phase === 'heart') {
+        timeTick += 0.45;
+        phaseTimer += 1 / 60;
+        rotY += 0.0042;
+
+        var heartProgress = Math.min(1, phaseTimer / 2.4);
+        drawPointSet(heartPoints, heartProgress, 1, 1, 0.02, false);
+
+        if (phaseTimer >= 2.8) {
+          enterBridgePhase();
+        }
+      } else if (phase === 'bridge') {
+        timeTick += 0.5;
+        phaseTimer += 1 / 60;
+        rotY += 0.0045;
+
+        var heartAlpha = Math.max(0, 1 - bloomCharge * 1.15);
+        var heartScale = 1 + bloomCharge * 0.3;
+        var flowerScale = 0.35 + bloomCharge * 0.65;
+        var flowerAlpha = Math.min(1, bloomCharge * 1.05);
+
+        drawPointSet(heartPoints, 1, heartScale, heartAlpha, 0.02, false);
+        if (bloomCharge > 0.02) {
+          drawPointSet(chamomilePoints, Math.min(1, bloomCharge * 1.25), flowerScale, flowerAlpha, 0.04, false);
+        }
+
+        if (phaseTimer > 2.5) {
+          addBloomEnergy(0.0035);
+        }
+      } else if (phase === 'chamomile') {
+        timeTick += 0.6;
+        phaseTimer += 1 / 60;
+        rotY += 0.0012;
+
+        // Анимация цветка чуть дольше: раскрытие из надписей (0..1.7с), затем плавное превращение (1.7..3.3с) в цветок
+        var textFlowerProgress = Math.min(1, phaseTimer / 1.7);
+        var morphT = Math.max(0, Math.min(1, (phaseTimer - 1.7) / 1.6));
+        var textAlpha = 1 - morphT;
+        var realFlowerAlpha = morphT;
+
+        // Отсчёт 5 секунд до появления открытки запускается после нажатия всех лепестков
+        if (allPetalsClicked) {
+          postAllPetalsTimer += 1 / 60;
+          var leftSec = Math.max(0, Math.ceil(5 - postAllPetalsTimer));
+          if (petalsCountdownNote) {
+            petalsCountdownNote.textContent = 'Все лепестки нажаты — открытка появится через ' + leftSec + ' сек.';
+          }
+          var fadeFactor = 1;
+          if (postAllPetalsTimer >= 4.0) {
+            fadeFactor = Math.max(0.22, 1 - (postAllPetalsTimer - 4.0) / 1.0);
+          }
+          textAlpha *= fadeFactor;
+          realFlowerAlpha *= fadeFactor;
+          if (postAllPetalsTimer >= 5.0) {
+            phase = 'letter';
+            showLetter();
+          }
+        }
+
+        if (textAlpha > 0.01) {
+          drawPointSet(chamomilePoints, textFlowerProgress, 1, textAlpha, 0.04, false);
+        }
+        if (realFlowerAlpha > 0.01) {
+          drawRealChamomileFlower(morphT, realFlowerAlpha, morphT >= 0.65 && !allPetalsClicked || (allPetalsClicked && morphT >= 0.65));
+        }
+      } else if (phase === 'letter') {
+        timeTick += 0.5;
+        drawRealChamomileFlower(1, 0.22, false);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    function startSequence(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (phase !== 'idle') return false;
+
+      if (!heartPoints.length || !chamomilePoints.length) {
+        rebuildShapes();
+      }
+
+      resetPetalState();
+      phase = 'heart';
+      phaseTimer = 0;
+
+      if (introScreen) {
+        introScreen.style.opacity = '0';
+        setTimeout(function () {
+          introScreen.style.display = 'none';
+        }, 450);
+      }
+      return false;
+    }
+
+    window.addEventListener('pointerdown', function (e) {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (phase === 'bridge') {
+        addBloomEnergy(0.24);
+      } else if (phase === 'chamomile') {
+        checkCanvasPetalHit(e.clientX, e.clientY);
+      }
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!isDragging) return;
+      var dx = e.clientX - lastX;
+      var dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotY += dx * 0.007;
+      rotX = Math.max(-0.85, Math.min(0.85, rotX + dy * 0.005));
+      if (phase === 'bridge') {
+        addBloomEnergy((Math.abs(dx) + Math.abs(dy)) * 0.0045);
+      }
+    });
+
+    window.addEventListener('pointerup', function () {
+      isDragging = false;
+    });
+
+    window.addEventListener('resize', resize);
+
+
+
+    var ALL_LANG_LOVE_PHRASES = ["Я тебя люблю", "I love you", "Te amo", "Je t’aime", "Ti amo", "Ich liebe dich", "Eu te amo", "Seni seviyorum", "Kocham cię", "Miluji tě", "Я цябе кахаю", "Ми йохка", "Σ’ αγαπώ", "愛してる", "사랑해", "我爱你", "أحبك", "Jeg elsker dig", "Jag älskar dig", "Ik hou van jou", "Szeretlek", "Te iubesc", "Volim te", "Ljubim te", "Aloha au iā ʻoe", "Ngiyakuthanda", "Aroha nui", "Mwen renmen ou", "Mahalo / Me ke aloha", "T’estimo", "Maite zaitut", "Ek is lief vir jou", "Nakupenda", "Anh yêu em", "ฉันรักคุณ", "میں تم سے پیار کرتا ہوں", "मैं तुमसे प्यार करता हूँ", "Я тебе кохаю", "S’agapo", "Mo ni fe re"];
+    var WISHES_PHRASES = [
+      "Ты — главный свет в моих мыслях, в каждом дне и в каждом тихом вечере ✨",
+      "Рядом с тобой даже самые обычные моменты становятся особенными и важными 🌼",
+      "Я думаю о тебе чаще, чем можно измерить словами, расстоянием или временем 🌙",
+      "Ты умеешь наполнять мир теплом, уютом и тем самым чувством дома 💕",
+      "В тебе столько нежности, глубины и красоты, что ты занимаешь всё пространство вокруг 🌸",
+      "Когда мне хочется сказать самое главное, всё сводится к одному: я тебя очень сильно люблю 💖",
+      "Спасибо тебе за всё, зайка ✨"
+    ];
+
+    var typingPageEl = document.getElementById('typing-languages-page');
+    var typingContainerEl = document.getElementById('typing-lines-container');
+    var skipTypingBtnEl = document.getElementById('skip-typing-btn');
+    var afterLanguagesNextWrapEl = document.getElementById('after-languages-next-wrap');
+
+    var wishesPageEl = document.getElementById('wishes-page');
+    var wishesContainerEl = document.getElementById('wishes-lines-container');
+
+    var typingRunId = 0;
+    var wishesRunId = 0;
+
+    function createStyledLineRow(text, isFinalSpecial) {
+      var row = document.createElement('div');
+      row.style.padding = isFinalSpecial ? '12px 16px' : '8px 14px';
+      row.style.borderRadius = '12px';
+      row.style.background = isFinalSpecial ? 'rgba(92, 24, 88, 0.78)' : 'rgba(38, 15, 48, 0.65)';
+      row.style.border = isFinalSpecial ? '1px solid rgba(255, 166, 209, 0.65)' : '1px solid rgba(255, 166, 209, 0.22)';
+      row.style.textShadow = '0 0 12px rgba(255, 92, 168, 0.45)';
+      if (isFinalSpecial) {
+        row.style.color = '#ffd6eb';
+        row.style.fontSize = '20px';
+      }
+
+      var textSpan = document.createElement('span');
+      textSpan.textContent = text || '';
+      var cursorSpan = document.createElement('span');
+      cursorSpan.textContent = '|';
+      cursorSpan.style.color = '#ff78b8';
+      cursorSpan.style.marginLeft = '2px';
+
+      row.appendChild(textSpan);
+      row.appendChild(cursorSpan);
+      return { row: row, textSpan: textSpan, cursorSpan: cursorSpan };
+    }
+
+    function revealAfterLanguagesNextButton() {
+      if (skipTypingBtnEl) {
+        skipTypingBtnEl.style.display = 'none';
+      }
+      if (afterLanguagesNextWrapEl) {
+        afterLanguagesNextWrapEl.style.display = 'flex';
+      }
+    }
+
+    function skipTypingLanguagesAnimation() {
+      typingRunId++;
+      if (!typingContainerEl) return;
+      typingContainerEl.innerHTML = '';
+
+      for (var i = 0; i < ALL_LANG_LOVE_PHRASES.length; i++) {
+        var built = createStyledLineRow(ALL_LANG_LOVE_PHRASES[i], false);
+        built.cursorSpan.remove();
+        typingContainerEl.appendChild(built.row);
+      }
+
+      revealAfterLanguagesNextButton();
+    }
+
+    function openTypingLanguagesPage() {
+      if (wishesPageEl) {
+        wishesPageEl.style.display = 'none';
+      }
+      if (letterOverlay) {
+        letterOverlay.classList.remove('visible');
+        letterOverlay.style.display = 'none';
+      }
+      if (!typingPageEl || !typingContainerEl) return;
+
+      typingPageEl.style.display = 'block';
+      typingContainerEl.innerHTML = '';
+      if (skipTypingBtnEl) {
+        skipTypingBtnEl.style.display = 'inline-block';
+      }
+      if (afterLanguagesNextWrapEl) {
+        afterLanguagesNextWrapEl.style.display = 'none';
+      }
+
+      var currentRun = ++typingRunId;
+
+      function typeLineAt(lineIdx) {
+        if (currentRun !== typingRunId) return;
+        if (lineIdx >= ALL_LANG_LOVE_PHRASES.length) {
+          revealAfterLanguagesNextButton();
+          return;
+        }
+
+        var phrase = ALL_LANG_LOVE_PHRASES[lineIdx];
+        var built = createStyledLineRow('', false);
+        typingContainerEl.appendChild(built.row);
+        built.row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+        var charIdx = 0;
+        function typeNextChar() {
+          if (currentRun !== typingRunId) return;
+          if (charIdx < phrase.length) {
+            built.textSpan.textContent += phrase.charAt(charIdx);
+            charIdx++;
+            setTimeout(typeNextChar, 34);
+          } else {
+            built.cursorSpan.remove();
+            setTimeout(function () {
+              typeLineAt(lineIdx + 1);
+            }, 95);
+          }
+        }
+        typeNextChar();
+      }
+
+      typeLineAt(0);
+    }
+
+    function backToLetterFromTyping() {
+      typingRunId++;
+      if (typingPageEl) {
+        typingPageEl.style.display = 'none';
+      }
+      if (letterOverlay) {
+        letterOverlay.style.display = 'flex';
+        requestAnimationFrame(function () {
+          letterOverlay.classList.add('visible');
+        });
+      }
+    }
+
+    function openWishesPage() {
+      typingRunId++;
+      if (typingPageEl) {
+        typingPageEl.style.display = 'none';
+      }
+      if (!wishesPageEl || !wishesContainerEl) return;
+
+      wishesPageEl.style.display = 'block';
+      wishesContainerEl.innerHTML = '';
+      var currentWishRun = ++wishesRunId;
+
+      function typeWishAt(wishIdx) {
+        if (currentWishRun !== wishesRunId || wishIdx >= WISHES_PHRASES.length) return;
+
+        var phrase = WISHES_PHRASES[wishIdx];
+        var isLastSpecial = (wishIdx === WISHES_PHRASES.length - 1);
+        var built = createStyledLineRow('', isLastSpecial);
+        wishesContainerEl.appendChild(built.row);
+        built.row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+        var charIdx = 0;
+        function typeNextWishChar() {
+          if (currentWishRun !== wishesRunId) return;
+          if (charIdx < phrase.length) {
+            built.textSpan.textContent += phrase.charAt(charIdx);
+            charIdx++;
+            setTimeout(typeNextWishChar, 36);
+          } else {
+            if (!isLastSpecial) {
+              built.cursorSpan.remove();
+            }
+            setTimeout(function () {
+              typeWishAt(wishIdx + 1);
+            }, 140);
+          }
+        }
+        typeNextWishChar();
+      }
+
+      typeWishAt(0);
+    }
+
+    function backToLanguagesFromWishes() {
+      wishesRunId++;
+      if (wishesPageEl) {
+        wishesPageEl.style.display = 'none';
+      }
+      openTypingLanguagesPage();
+    }
+
+    initAmbient();
+    resize();
+    loop();
+  </script>
+</body>
+</html>
